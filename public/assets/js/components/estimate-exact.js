@@ -38,6 +38,12 @@
     .ee-result{background:#ecfdf5;border:3px solid #006127;border-radius:18px;padding:16px;margin:0 0 18px;font-size:19px}
     .ee-result p{margin:5px 0}
     .ee-card [hidden]{display:none!important}
+    .ee-history{margin:24px 0 0;padding:16px 20px;border:3px solid #cbd5e1;border-radius:18px;background:#f8fafc;font-size:19px}
+    .ee-history h2{font-size:22px;font-weight:800;margin:0 0 8px}
+    .ee-history ol{margin:0;padding-left:28px}
+    .ee-history li{margin:6px 0}
+    .ee-history .ok{color:#006127;font-weight:700}
+    .ee-history .bad{color:#b91c1c;font-weight:700}
   `;
 
   function injectStyle() {
@@ -106,6 +112,12 @@
         <button type="button" class="ee-btn ee-next" id="ee-next" hidden>
           Câu tiếp theo
         </button>
+
+        <section class="ee-history" aria-labelledby="ee-history-title">
+          <h2 id="ee-history-title">Các câu em đã làm gần đây</h2>
+          <p id="ee-history-msg" role="status">Đang tải lịch sử...</p>
+          <ol id="ee-history-list"></ol>
+        </section>
       </div>
     `;
   }
@@ -132,6 +144,9 @@
     const resultPanel = $('ee-result');
     const next = $('ee-next');
     const submitButton = $('ee-submit');
+    const historyMsg = $('ee-history-msg');
+    const historyList = $('ee-history-list');
+    const HISTORY_SHOWN = 5;
 
     let questionIndex = 0;
     let questionId = null;
@@ -160,6 +175,41 @@
     function displayQuestion(question) {
       const operator = displayOperator(question.operator);
       return `${question.a} ${operator} ${question.b} = ?`;
+    }
+
+    // Lịch sử lấy từ server (bảng estimate_attempts) nên tải lại trang vẫn thấy các câu đã chấm.
+    async function loadHistory() {
+      try {
+        const data = await window.MathAPI.get('/api/math/history');
+        const items = (data && Array.isArray(data.history)) ? data.history.slice(0, HISTORY_SHOWN) : [];
+
+        historyList.textContent = '';
+        if (items.length === 0) {
+          historyMsg.textContent = 'Em chưa làm câu nào. Bắt đầu với câu đầu tiên nhé!';
+          historyMsg.hidden = false;
+          return;
+        }
+
+        historyMsg.hidden = true;
+        items.forEach((item) => {
+          const li = document.createElement('li');
+          const phep = `${item.a} ${displayOperator(item.operator)} ${item.b} = ${item.ket_qua_chinh_xac}`;
+          const uocLuong = document.createElement('span');
+          uocLuong.className = item.uoc_luong_dung ? 'ok' : 'bad';
+          uocLuong.textContent = item.uoc_luong_dung ? 'đạt' : 'chưa đạt';
+          const tinh = document.createElement('span');
+          tinh.className = item.tinh_dung ? 'ok' : 'bad';
+          tinh.textContent = item.tinh_dung ? 'đúng' : 'chưa đúng';
+
+          li.append(`${phep}. Em ước lượng ${item.uoc_luong} (`, uocLuong,
+            `), em tính ${item.ket_qua_dung} (`, tinh, `). Điểm: ${item.diem}/2.`);
+          historyList.appendChild(li);
+        });
+      } catch (error) {
+        historyList.textContent = '';
+        historyMsg.hidden = false;
+        historyMsg.textContent = 'Chưa tải được lịch sử làm bài. Em vẫn làm bài bình thường được.';
+      }
     }
 
     function setButtonsDisabled(disabled) {
@@ -371,6 +421,7 @@
         }
 
         showServerResult(data);
+        loadHistory();
       } catch (error) {
         loading = false;
         submitButton.textContent = 'Kiểm tra';
@@ -420,6 +471,7 @@
     });
 
     loadQuestion();
+    loadHistory();
   }
 
   window.initEstimateExact = function (containerId = 'estimate-exact-root') {
