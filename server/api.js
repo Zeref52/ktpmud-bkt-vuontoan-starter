@@ -315,9 +315,25 @@ router.get('/math/history', requireAuth, (req, res) => {
       LIMIT 50
     `).all(req.user.id);
 
-    return res.json({
-      history: rows,
-    });
+    // Trả cùng tên trường với POST /api/math/score để giao diện dùng chung một kiểu dữ liệu.
+    const history = rows.map((row) => ({
+      id: row.id,
+      questionId: row.question_id,
+      prompt: row.question_text,
+      a: row.a,
+      b: row.b,
+      operator: row.operator,
+      uoc_luong: row.uoc_luong,
+      ket_qua_dung: row.ket_qua_dung,
+      ket_qua_uoc_luong: row.expected_estimate,
+      ket_qua_chinh_xac: row.expected_result,
+      uoc_luong_dung: row.estimate_correct === 1,
+      tinh_dung: row.exact_correct === 1,
+      diem: row.score,
+      createdAt: row.created_at,
+    }));
+
+    return res.json({ history });
   } catch (error) {
     console.error('[Math History Error]:', error);
 
