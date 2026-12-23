@@ -73,20 +73,32 @@ node --test tests/estimation.test.js
 
 ## 5. Kết quả kiểm thử
 
-Các kết quả dưới đây cần được cập nhật sau khi chạy kiểm thử thực tế trên repository.
+Môi trường chạy: Ubuntu 24.04, Node.js 22.23.5, npm 10.9.9, clone mới từ repository, `npm ci` rồi `npm test`. CI chạy trên GitHub Actions với Node.js 20.
 
-| Chỉ tiêu | Kết quả |
+| Lần chạy | Commit | Kết quả | Ghi chú |
+|---|---|---|---|
+| Bản nộp (17/11/2026) | `9016c8b` | 12/13 đạt, 1 lỗi | Test `POST /api/math/score ... GET /api/math/history` lỗi: API lịch sử trả tên cột của CSDL (`question_id`, `estimate_correct`) trong khi test và giao diện dùng tên trường của API chấm điểm (`questionId`, `uoc_luong_dung`) |
+| Sau khi sửa (23/12/2026) | nhánh `cai-thien-sau-demo` | 13/13 đạt | Sửa `GET /api/math/history` trả đúng tên trường; không đổi test |
+
+Ánh xạ test tự động với bảng mục 3:
+
+| Test trong `npm test` | Mã ở mục 3 |
 |---|---|
-| Tổng test case dự kiến | 17 |
-| Test case đã thực thi | Chờ kiểm thử |
-| Passed | Chờ kiểm thử |
-| Failed | Chờ kiểm thử |
-| Kiểm thử trên repository | Chưa xác nhận |
+| calculate hỗ trợ cộng, trừ, nhân và chia chính xác | UT-01 |
+| calculate từ chối chia cho 0 / kết quả âm hoặc bằng 0 / phép chia có dư | UT-02, UT-03, UT-04 |
+| generator sinh 1.000 bài toán hợp lệ | UT-05 |
+| scoring công nhận ... / scoring phân biệt đúng/sai ... | UT-06, UT-07 |
+| scoring từ chối dữ liệu đầu vào âm, thập phân hoặc thiếu | UT-08 |
+| Fixture có đúng 12 câu ... | UT-09, UT-10 |
+| Boundary: sai lệch đúng 5 được chấp nhận, sai lệch 6 bị từ chối | UT-11, UT-12 |
+| GET /api/math/generate không trả đáp án đúng xuống client | API-01 |
+| POST /api/math/score chấm bài và GET /api/math/history đọc lại được | API-02, API-03, API-04 |
+| History API yêu cầu đăng nhập | API-05 |
 
-## 6. Kết luận
+Kiểm thử giao diện (thủ công, trình duyệt Chrome): đăng nhập `hocsinh01`, làm 2 câu chỉ bằng bàn phím (gõ số, Enter để chốt ước lượng, Enter để kiểm tra), tải lại trang: mục "Các câu em đã làm gần đây" vẫn hiện đủ 2 câu với kết quả do server chấm.
 
-Bộ kiểm thử được xây dựng nhằm xác nhận tính chính xác của logic tính toán, khả năng sinh bài toán, chức năng chấm điểm và lưu trữ lịch sử làm bài.
+## 6. Giới hạn
 
-Các trường hợp kiểm thử tập trung vào việc phát hiện lỗi chia cho 0, kết quả không hợp lệ, sai lệch ước lượng và lỗi xử lý dữ liệu giữa Frontend và Backend.
-
-Sau khi chạy toàn bộ `npm test`, cập nhật kết quả Passed/Failed thực tế để xác nhận mức độ hoàn thành.
+- Chưa có test tự động cho giao diện (chỉ kiểm thử thủ công theo `docs/MANUAL_TEST_CHECKLIST.md`).
+- Câu hỏi đang làm dở giữ trong bộ nhớ server (TTL 30 phút); khởi động lại server thì câu đang làm dở mất, nhưng các câu đã chấm vẫn còn trong SQLite.
+- Chưa kiểm thử với trình đọc màn hình.
